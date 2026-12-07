@@ -8,7 +8,7 @@ import {
 } from './firebase'
 import { firebaseConfigured } from './firebaseConfig'
 
-export function AuthFlow({ onAuthenticated, onPreview, onBack }) {
+export function AuthFlow({ onAuthenticated, onBack }) {
   const [mode, setMode] = useState('login')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -114,10 +114,7 @@ export function AuthFlow({ onAuthenticated, onPreview, onBack }) {
         ) : (
           <div className="firebase-pending">
             <div className="pending-icon"><KeyRound size={17} /> Firebase setup pending</div>
-            <p>Sign-in is wired for Firebase. Add your project values to <code>web/.env</code> when you’re ready. You can still preview the website and choose a workspace role in demo mode.</p>
-            <button className="button primary auth-submit" onClick={onPreview}>Preview the workspace <ArrowRight size={16} /></button>
-            <button className="setup-details" onClick={() => setNotice('Add VITE_FIREBASE_API_KEY, AUTH_DOMAIN, PROJECT_ID, STORAGE_BUCKET, MESSAGING_SENDER_ID and APP_ID to web/.env, then restart Vite.')}>What values do I need?</button>
-            {notice && <p className="form-message success">{notice}</p>}
+            <p>Add the Firebase web app values to <code>web/.env</code> and restart the web server. Sign-in and project workspaces require an authenticated Firebase account.</p>
           </div>
         )}
         <p className="account-privacy">Your client messages stay yours. We don’t save request text to an account.</p>
