@@ -19,15 +19,17 @@ service cloud.firestore {
       return signedIn() && project.freelancerId == request.auth.uid;
     }
 
-    function canReadInvitation(project) {
-      return signedIn()
-        && userHasRole('freelancer')
-        && project.invitedEmail == request.auth.token.email
-        && project.freelancerId == null;
+    function isOpenProject(project) {
+      return userHasRole('freelancer') && project.status == 'open_for_bids';
     }
 
-    function canAcceptInvitation(project) {
-      return canReadInvitation(project) && project.status == 'shared';
+    function selectedBidMatches(projectId, project) {
+      let bid = get(/databases/$(database)/documents/projects/$(projectId)/bids/$(project.selectedBidId)).data;
+      return bid.projectId == projectId
+        && bid.clientId == request.auth.uid
+        && bid.freelancerId == project.freelancerId
+        && bid.freelancerEmail == project.freelancerEmail
+        && bid.status == 'submitted';
     }
 
     match /users/{userId} {
@@ -41,55 +43,182 @@ service cloud.firestore {
     }
 
     match /projects/{projectId} {
-      allow create: if signedIn()
-        && userHasRole('client')
+      allow create: if userHasRole('client')
         && request.resource.data.clientId == request.auth.uid
-        && request.resource.data.clientEmail == request.auth.token.email
         && request.resource.data.freelancerId == null
-        && request.resource.data.status == 'brief_in_progress'
+        && request.resource.data.freelancerEmail == ''
+        && request.resource.data.selectedBidId == ''
+        && request.resource.data.status == 'open_for_bids'
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 100
+        && request.resource.data.sourceText is string
+        && request.resource.data.sourceText.size() >= 10
+        && request.resource.data.sourceText.size() <= 50000
+        && request.resource.data.clientName is string
+        && request.resource.data.discoveryAnswers is list
+        && request.resource.data.discoveryAnswers.size() <= 5
+        && request.resource.data.budget.min is number
+        && request.resource.data.budget.max is number
+        && request.resource.data.budget.keys().hasOnly(['min', 'max', 'currency'])
+        && request.resource.data.budget.min > 0
+        && request.resource.data.budget.max >= request.resource.data.budget.min
+        && request.resource.data.budget.currency is string
+        && request.resource.data.budget.currency.matches('^[A-Z]{3}$')
         && request.resource.data.keys().hasOnly([
-          'clientId', 'clientEmail', 'clientName', 'freelancerId',
-          'freelancerEmail', 'invitedEmail', 'title', 'sourceText',
-          'analysis', 'brief', 'deliverables', 'discoveryAnswers', 'technicalRecommendations',
-          'status', 'createdAt', 'updatedAt'
+          'clientId', 'clientName', 'freelancerId', 'freelancerEmail',
+          'selectedBidId', 'title', 'sourceText', 'analysis', 'brief',
+          'deliverables', 'discoveryAnswers', 'technicalRecommendations',
+          'budget', 'status', 'createdAt', 'updatedAt'
         ]);
 
       allow get, list: if ownsProject(resource.data)
         || isAssignedFreelancer(resource.data)
-        || canReadInvitation(resource.data);
+        || isOpenProject(resource.data);
 
       allow update: if (
         ownsProject(resource.data)
-        && request.resource.data.clientId == resource.data.clientId
-        && request.resource.data.freelancerId == resource.data.freelancerId
+        && resource.data.status in ['open_for_bids', 'in_progress']
+        && request.resource.data.status == resource.data.status
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'title', 'sourceText', 'analysis', 'brief', 'deliverables', 'discoveryAnswers',
-          'technicalRecommendations', 'status', 'invitedEmail', 'updatedAt'
+          'title', 'analysis', 'brief', 'deliverables', 'discoveryAnswers',
+          'budget', 'updatedAt'
         ])
-        && request.resource.data.status in [
-          'draft', 'brief_in_progress', 'awaiting_clarification', 'shared', 'completed'
-        ]
+        && (
+          resource.data.status == 'open_for_bids'
+          || !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'title', 'analysis', 'discoveryAnswers', 'budget'
+          ])
+        )
       ) || (
-        canAcceptInvitation(resource.data)
-        && request.resource.data.freelancerId == request.auth.uid
-        && request.resource.data.freelancerEmail == request.auth.token.email
-        && request.resource.data.status == 'in_discussion'
+        ownsProject(resource.data)
+        && resource.data.status == 'open_for_bids'
+        && request.resource.data.status == 'in_progress'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'freelancerId', 'freelancerEmail', 'invitedEmail', 'status', 'updatedAt'
+          'freelancerId', 'freelancerEmail', 'selectedBidId', 'status', 'updatedAt'
         ])
-        && request.resource.data.invitedEmail == ''
+        && request.resource.data.freelancerId is string
+        && request.resource.data.freelancerEmail is string
+        && selectedBidMatches(projectId, request.resource.data)
       ) || (
         isAssignedFreelancer(resource.data)
         && userHasRole('freelancer')
-        && request.resource.data.clientId == resource.data.clientId
-        && request.resource.data.freelancerId == resource.data.freelancerId
+        && resource.data.status == 'in_progress'
+        && request.resource.data.status == 'in_progress'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'brief', 'deliverables', 'technicalRecommendations', 'status', 'updatedAt'
+          'brief', 'deliverables', 'technicalRecommendations', 'updatedAt'
         ])
-        && request.resource.data.status in ['in_discussion', 'completed', 'awaiting_clarification']
+      ) || (
+        isAssignedFreelancer(resource.data)
+        && userHasRole('freelancer')
+        && resource.data.status == 'in_progress'
+        && request.resource.data.status == 'awaiting_client_review'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+      ) || (
+        ownsProject(resource.data)
+        && resource.data.status == 'awaiting_client_review'
+        && request.resource.data.status == 'completed'
+        && request.resource.data.reviewId == projectId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'reviewId', 'completedAt', 'updatedAt'
+        ])
+        && getAfter(/databases/$(database)/documents/projects/$(projectId)/reviews/$(resource.data.freelancerId)).data.projectId == projectId
+        && getAfter(/databases/$(database)/documents/projects/$(projectId)/reviews/$(resource.data.freelancerId)).data.clientId == request.auth.uid
+        && getAfter(/databases/$(database)/documents/projects/$(projectId)/reviews/$(resource.data.freelancerId)).data.freelancerId == resource.data.freelancerId
       );
 
       allow delete: if ownsProject(resource.data) && resource.data.freelancerId == null;
+
+      match /bids/{bidId} {
+        function project() {
+          return get(/databases/$(database)/documents/projects/$(projectId)).data;
+        }
+
+        function validBid(bid) {
+          return bid.projectId == projectId
+            && bid.clientId == project().clientId
+            && bid.freelancerId == request.auth.uid
+            && bidId == request.auth.uid
+            && bid.freelancerEmail is string
+            && bid.freelancerName is string
+            && bid.freelancerName.size() > 0
+            && bid.projectTitle is string
+            && bid.timelineDays is int
+            && bid.timelineDays >= 1
+            && bid.timelineDays <= 365
+            && bid.quoteAmount is number
+            && bid.quoteAmount > 0
+            && bid.currency == project().budget.currency
+            && bid.experience is string
+            && bid.experience.size() >= 10
+            && bid.experience.size() <= 1000
+            && bid.proposal is string
+            && bid.proposal.size() >= 10
+            && bid.proposal.size() <= 1500;
+        }
+
+        allow get: if ownsProject(project())
+          || (signedIn() && bidId == request.auth.uid)
+          || (signedIn() && resource.data.freelancerId == request.auth.uid);
+        allow list: if ownsProject(project())
+          || (signedIn() && resource.data.freelancerId == request.auth.uid);
+        allow create: if userHasRole('freelancer')
+          && project().status == 'open_for_bids'
+          && request.resource.data.status == 'submitted'
+          && validBid(request.resource.data)
+          && request.resource.data.keys().hasOnly([
+            'projectId', 'projectTitle', 'clientId', 'clientName',
+            'freelancerId', 'freelancerEmail', 'freelancerName',
+            'timelineDays', 'quoteAmount', 'currency', 'experience',
+            'proposal', 'status', 'createdAt', 'updatedAt'
+          ]);
+        allow update: if (
+          signedIn()
+          && bidId == request.auth.uid
+          && userHasRole('freelancer')
+          && project().status == 'open_for_bids'
+          && resource.data.status == 'submitted'
+          && request.resource.data.status == 'submitted'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'timelineDays', 'quoteAmount', 'experience', 'proposal', 'updatedAt'
+          ])
+          && validBid(request.resource.data)
+        ) || (
+          ownsProject(project())
+          && project().status == 'open_for_bids'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+          && request.resource.data.status in ['accepted', 'rejected']
+          && getAfter(/databases/$(database)/documents/projects/$(projectId)).data.status == 'in_progress'
+          && (
+            (request.resource.data.status == 'accepted'
+              && getAfter(/databases/$(database)/documents/projects/$(projectId)).data.selectedBidId == bidId
+              && getAfter(/databases/$(database)/documents/projects/$(projectId)).data.freelancerId == resource.data.freelancerId)
+            || (request.resource.data.status == 'rejected'
+              && getAfter(/databases/$(database)/documents/projects/$(projectId)).data.selectedBidId != bidId)
+          )
+        );
+        allow delete: if false;
+      }
+
+      match /reviews/{reviewId} {
+        allow read: if signedIn();
+        allow create: if ownsProject(get(/databases/$(database)/documents/projects/$(projectId)).data)
+          && reviewId == get(/databases/$(database)/documents/projects/$(projectId)).data.freelancerId
+          && get(/databases/$(database)/documents/projects/$(projectId)).data.status == 'awaiting_client_review'
+          && request.resource.data.projectId == projectId
+          && request.resource.data.clientId == request.auth.uid
+          && request.resource.data.freelancerId == reviewId
+          && request.resource.data.rating is int
+          && request.resource.data.rating >= 1
+          && request.resource.data.rating <= 5
+          && request.resource.data.comment is string
+          && request.resource.data.comment.size() <= 1500
+          && request.resource.data.keys().hasOnly([
+            'projectId', 'projectTitle', 'clientId', 'clientName',
+            'freelancerId', 'rating', 'comment', 'createdAt'
+          ]);
+        allow update, delete: if false;
+      }
 
       match /messages/{messageId} {
         function project() {
@@ -112,6 +241,16 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['senderId', 'senderName', 'body', 'createdAt']);
         allow update, delete: if false;
       }
+    }
+
+    match /{path=**}/bids/{bidId} {
+      allow read: if signedIn()
+        && (resource.data.clientId == request.auth.uid
+          || resource.data.freelancerId == request.auth.uid);
+    }
+
+    match /{path=**}/reviews/{reviewId} {
+      allow read: if signedIn();
     }
   }
 }

@@ -1,6 +1,7 @@
 {
   "firestore": {
-    "rules": "web/firestore.rules"
+    "rules": "web/firestore.rules",
+    "indexes": "firestore.indexes.json"
   },
   "hosting": {
     "site": "briefready",

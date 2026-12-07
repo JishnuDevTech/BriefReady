@@ -1,6 +1,9 @@
 node_modules/
 dist/
+# Environment configuration is local unless explicitly marked as a template.
 .env
+.env.*
+!.env.example
 .firebase/
 .venv/
 __pycache__/

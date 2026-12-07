@@ -49,14 +49,35 @@ def analyse_request(text: str) -> AnalysisResponse:
         for item in data.get("deliverables", [])
         if item.get("text")
     ]
+    question_items = [
+        item for item in data.get("questions", [])
+        if isinstance(item, dict) and str(item.get("text", "")).strip()
+    ][:5]
+    question_texts = [str(item["text"]).strip() for item in question_items]
+    suggested_questions = [
+        "Who will use this, and what should they be able to do?",
+        "Which pages or features matter most for the first version?",
+        "Do you have examples or a visual style you like?",
+        "When would you ideally like the first version ready?",
+    ]
+    for suggestion in suggested_questions:
+        if len(question_texts) >= 4:
+            break
+        if suggestion.casefold() not in {text.casefold() for text in question_texts}:
+            question_texts.append(suggestion)
+
     questions = [
         Question(
             id=str(uuid4()),
-            text=str(item.get("text", "")).strip(),
-            priority=item.get("priority", "medium") if item.get("priority") in ("high", "medium", "low") else "medium",
+            text=text,
+            priority=(
+                question_items[index].get("priority", "medium")
+                if index < len(question_items)
+                and question_items[index].get("priority") in ("high", "medium", "low")
+                else "medium"
+            ),
         )
-        for item in data.get("questions", [])
-        if item.get("text")
+        for index, text in enumerate(question_texts[:5])
     ]
 
     brief = ProjectBrief(
@@ -73,9 +94,6 @@ def analyse_request(text: str) -> AnalysisResponse:
     )
     if not deliverables:
         deliverables = [Deliverable(id=str(uuid4()), text="Confirm the project scope", status="unclear")]
-    if not questions:
-        questions = [Question(id=str(uuid4()), text="What requirements would you like to confirm before work begins?", priority="high")]
-
     return AnalysisResponse(
         original_request=text,
         confirmed=confirmed,
