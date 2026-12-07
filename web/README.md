@@ -26,3 +26,5 @@ For Firebase Hosting, set `VITE_API_URL` to the public URL of the deployed FastA
 Copy `.env.example` to `.env`, add the Firebase web app values, and restart Vite. Enable Email/Password and Google providers in Firebase Authentication and apply [`firestore.rules`](./firestore.rules) to the Firestore database. See the repository [README](../README.md) for setup details.
 
 Firebase configuration is public client configuration, not a secret. Restrict its API key and keep Firestore rules active.
+
+BriefReady stores published project briefs, proposals, project messages, and reviews in Firestore. Open briefs are visible to signed-in freelancers; proposals are limited to the project client and proposing freelancer; project conversations are limited to the client and selected freelancer. When Gemini is configured, submitted project descriptions are sent to the configured Google AI service for analysis. Do not submit sensitive personal or confidential information.
