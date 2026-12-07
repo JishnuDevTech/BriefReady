@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { Component, lazy, Suspense, useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import Landing from './Landing'
 import { firebaseConfigured } from './firebaseConfig'
@@ -16,6 +16,36 @@ function LoadingPage({ message }) {
   return <main className="account-loading"><span className="spinner dark" /> {message}</main>
 }
 
+class RouteErrorBoundary extends Component {
+  state = { hasError: false }
+
+  static getDerivedStateFromError() {
+    return { hasError: true }
+  }
+
+  componentDidCatch(error) {
+    console.error('Could not render this page.', error)
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-950 via-emerald-950 to-indigo-950 px-5 text-white">
+          <section className="max-w-md rounded-3xl border border-white/15 bg-white/10 p-8 text-center shadow-2xl backdrop-blur">
+            <h1 className="text-2xl font-semibold">This page didn’t load</h1>
+            <p className="mt-3 text-sm leading-6 text-white/75">A temporary loading problem stopped BriefReady from opening. Reload the page to try again.</p>
+            <button className="mt-6 rounded-xl bg-teal-300 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-teal-200" onClick={() => window.location.reload()}>
+              Reload page
+            </button>
+          </section>
+        </main>
+      )
+    }
+
+    return this.props.children
+  }
+}
+
 function RequireRole({ requiredRole, user, role, ready, onSignOut }) {
   if (!ready) return <LoadingPage message="Checking your workspace…" />
   if (!user) return <Navigate to="/login" replace />
@@ -31,8 +61,8 @@ function AppRoutes({ user, role, authReady, onAuthenticated, onChooseRole, onSig
   return (
     <Routes>
       <Route path="/" element={<Landing onStart={start} />} />
-      <Route path="/login" element={user ? <Navigate to={role ? roleHome(role) : '/onboarding/role'} replace /> : <Suspense fallback={<LoadingPage message="Opening sign-in…" />}><AuthFlow onAuthenticated={onAuthenticated} onBack={() => navigate('/')} /></Suspense>} />
-      <Route path="/onboarding/role" element={!authReady ? <LoadingPage message="Checking your account…" /> : user && !role ? <Suspense fallback={<LoadingPage message="Preparing your workspace…" />}><RoleChooser isDemo={false} onSelect={onChooseRole} onBack={onSignOut} /></Suspense> : user ? <Navigate to={roleHome(role)} replace /> : <Navigate to="/login" replace />} />
+      <Route path="/login" element={user ? <Navigate to={role ? roleHome(role) : '/onboarding/role'} replace /> : <RouteErrorBoundary><Suspense fallback={<LoadingPage message="Opening sign-in…" />}><AuthFlow onAuthenticated={onAuthenticated} onBack={() => navigate('/')} /></Suspense></RouteErrorBoundary>} />
+      <Route path="/onboarding/role" element={!authReady ? <LoadingPage message="Checking your account…" /> : user && !role ? <RouteErrorBoundary><Suspense fallback={<LoadingPage message="Preparing your workspace…" />}><RoleChooser isDemo={false} onSelect={onChooseRole} onBack={onSignOut} /></Suspense></RouteErrorBoundary> : user ? <Navigate to={roleHome(role)} replace /> : <Navigate to="/login" replace />} />
       <Route path="/client/*" element={<RequireRole requiredRole="client" user={user} role={role} ready={authReady} onSignOut={onSignOut} />} />
       <Route path="/freelancer/*" element={<RequireRole requiredRole="freelancer" user={user} role={role} ready={authReady} onSignOut={onSignOut} />} />
       <Route path="*" element={<Navigate to="/" replace />} />

@@ -290,24 +290,26 @@
 .account-intro h1, .role-card h1 { color:#2e4337; font-size:27px; letter-spacing:-.04em; font-weight:600; margin:0 0 9px; }
 .account-intro>p:last-child, .role-lead { color:#798178; font-size:11px; line-height:1.7; margin:0 auto; max-width:320px; }
 .auth-form { margin-top:25px; }
-.auth-form>label { display:block; color:#536056; font-size:10px; font-weight:700; margin-bottom:13px; }
-.auth-form input { width:100%; height:41px; border:1px solid #dfe3db; border-radius:5px; outline:0; padding:0 11px; margin-top:6px; color:#314238; background:#fff; font-size:11px; }
-.auth-form input:focus { border-color:#6e9076; box-shadow:0 0 0 3px rgba(73,119,87,.09); }
+.auth-form>label { display:block; color:#334155; font-size:12px; font-weight:650; margin-bottom:15px; }
+.auth-form input { width:100%; height:46px; border:1px solid #dbe2ea; border-radius:9px; outline:0; padding:0 13px; margin-top:7px; color:#172033; background:#fff; font-size:13px; transition:border-color .15s,box-shadow .15s; }
+.auth-form input::placeholder { color:#9aa5b5; }
+.auth-form input:focus { border-color:#0f9f92; box-shadow:0 0 0 3px rgba(20,184,166,.14); }
 .password-field { position:relative; display:block; }
 .password-field input { padding-right:42px; }
-.password-field button { position:absolute; right:4px; bottom:3px; width:34px; height:34px; display:grid; place-items:center; border:0; background:none; color:#838d82; }
-.forgot-link { display:block; padding:0; margin:-5px 0 14px auto; border:0; background:none; color:#56725d; font-size:9px; font-weight:700; }
-.auth-submit { width:100%; height:42px; margin-top:7px; background:#315c4d!important; border-color:#315c4d!important; box-shadow:none!important; font-size:11px; }
-.auth-submit:hover { background:#284b3f!important; }
+.password-field button { position:absolute; right:4px; bottom:3px; width:38px; height:38px; display:grid; place-items:center; border:0; border-radius:7px; background:none; color:#64748b; }
+.password-field button:hover { color:#0f766e; background:#f0fdfa; }
+.forgot-link { display:block; padding:0; margin:-5px 0 16px auto; border:0; background:none; color:#0f766e; font-size:11px; font-weight:700; }
+.auth-submit { width:100%; height:48px; margin-top:7px; background:#0f766e!important; border-color:#0f766e!important; border-radius:10px; box-shadow:0 7px 16px rgba(15,118,110,.20)!important; font-size:13px; }
+.auth-submit:hover { background:#115e59!important; }
 .auth-submit:disabled { opacity:.55; cursor:not-allowed; }
-.auth-divider { margin:17px 0; height:1px; position:relative; background:#eceee8; text-align:center; }
-.auth-divider span { position:relative; top:-7px; padding:0 10px; background:#fffefa; color:#9aa097; font-size:9px; }
-.google-button { width:100%; height:40px; border-color:#e0e4dc; font-size:10px; }
+.auth-divider { margin:20px 0; height:1px; position:relative; background:#e8edf2; text-align:center; }
+.auth-divider span { position:relative; top:-7px; padding:0 10px; background:#fff; color:#94a3b8; font-size:11px; }
+.google-button { width:100%; height:46px; border-color:#dbe2ea; border-radius:9px; font-size:12px; }
 .google-button:disabled { opacity:.55; cursor:not-allowed; }
 .google-g { color:#4285f4; font-weight:800; font-size:15px; }
-.auth-switch { text-align:center; color:#858c82; font-size:10px; margin:19px 0 0; }
-.auth-switch button, .setup-details { color:#486950; border:0; background:none; font-size:10px; font-weight:750; }
-.account-privacy { text-align:center; color:#9a9e94; font-size:9px; margin:20px 0 0; }
+.auth-switch { text-align:center; color:#64748b; font-size:12px; margin:20px 0 0; }
+.auth-switch button, .setup-details { color:#0f766e; border:0; background:none; font-size:12px; font-weight:750; }
+.account-privacy { text-align:center; color:#94a3b8; font-size:10px; line-height:1.55; margin:20px 0 0; }
 .firebase-pending { margin-top:26px; }
 .pending-icon { display:flex; align-items:center; gap:7px; color:#7a6845; font-size:10px; font-weight:800; }
 .firebase-pending>p { color:#777f74; line-height:1.75; font-size:11px; margin:12px 0; }
