@@ -1,4 +1,7 @@
 {
+  "firestore": {
+    "rules": "web/firestore.rules"
+  },
   "hosting": {
     "site": "briefready",
     "public": "web/dist",

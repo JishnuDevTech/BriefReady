@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .env
+.firebase/
 .venv/
 __pycache__/
 *.py[cod]
