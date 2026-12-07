@@ -26,17 +26,31 @@ Firebase web configuration is used in the browser and is not a server secret. Re
 
 Without Firebase settings, the app provides an explicit, temporary preview mode so the web workflow can still be tried before configuring a Firebase project.
 
+## Free backend deployment on Render
+
+The root `render.yaml` defines a free Python web service. In Render, create a Blueprint from this GitHub repository and select the `free` plan. Render will provide the service's public URL, typically `https://briefready-api.onrender.com`. Free services sleep after 15 minutes without traffic; the first request after sleep can take about a minute. Render free services can be suspended if monthly free quotas are exhausted.
+
+```bash
+curl https://YOUR-RENDER-SERVICE.onrender.com/health
+```
+
 ## Deploy web to Firebase Hosting
 
-Set `VITE_API_URL` in `web/.env` to the public base URL of the deployed FastAPI service, for example `https://briefready-api.onrender.com` (no `/api/v1` suffix). Firebase Hosting serves static files and cannot reach a backend running on `localhost`. Then build and deploy from the repository root:
+After Render has deployed the API, create `web/.env` with the API's public base URL. Do not include `/api/v1` or a trailing slash:
+
+```env
+VITE_API_URL=https://YOUR-RENDER-SERVICE.onrender.com
+```
+
+Then build and deploy from the repository root. Hosting is configured to publish the `briefready` site:
 
 ```bash
 cd web && npm run build
 cd ..
-firebase deploy --only hosting --project YOUR_FIREBASE_PROJECT_ID
+npx --yes firebase-tools deploy --only hosting --project briefready-2b71b
 ```
 
-The Firebase project must have Hosting enabled and the Firebase CLI must be authenticated with access to that project.
+Firebase Hosting is static; the Render URL is the API URL. Don't put `briefready.web.app` or `briefready.firebaseapp.com` in `VITE_API_URL`.
 
 ## Run the API
 

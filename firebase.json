@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "site": "briefready",
     "public": "web/dist",
     "ignore": [
       "firebase.json",

@@ -31,7 +31,7 @@ function getApiUrl() {
   if (hostname.endsWith('.app.github.dev')) {
     return `${protocol}//${hostname.replace(/-\d+(?=\.app\.github\.dev$)/, '-8000')}`
   }
-  return `${protocol}//${hostname}:8000`
+  return ''
 }
 
 const API_URL = getApiUrl()
@@ -341,6 +341,10 @@ export default function App() {
   }, [])
 
   const analyse = async () => {
+    if (!import.meta.env.DEV && !API_URL) {
+      setError('This hosted build has no API URL configured. Set VITE_API_URL to the public backend URL and rebuild the website.')
+      return
+    }
     setLoading(true)
     setError('')
     try {
